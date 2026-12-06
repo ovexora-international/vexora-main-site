@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support — Vexora International</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <div class="top-nav">
+    <button class="hamburger-btn" onclick="toggleMenu()">☰</button>
+    <div class="balance-pill">
+      <span class="balance-icon">💰</span>
+      <div>
+        <div class="label">Balance</div>
+        <div class="amount" id="balance-amount">0 Token</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-overlay" id="menu-overlay" onclick="toggleMenu()"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-close" onclick="toggleMenu()">✕</div>
+    <div class="drawer-user">
+      <img id="user-pic" src="https://api.dicebear.com/7.x/initials/svg?seed=U" alt="">
+      <div>
+        <div class="drawer-user-name" id="user-name">User</div>
+        <div class="drawer-user-email" id="user-email">—</div>
+      </div>
+    </div>
+
+    <div class="logo">Vexora <span>Intl.</span></div>
+    <div class="tagline">Earning Platform</div>
+
+
+    <a class="nav-item" href="dashboard.html"><span class="icon">🏠</span><span class="label">Home</span></a>
+    <a class="nav-item" href="earn-hub.html"><span class="icon">💎</span><span class="label">Earn Money</span></a>
+    <a class="nav-item" href="withdraw.html"><span class="icon">💳</span><span class="label">Withdrawal System</span></a>
+    <a class="nav-item" href="advertising.html"><span class="icon">📢</span><span class="label">Advertising Board</span></a>
+    <a class="nav-item" href="referrals.html"><span class="icon">🤝</span><span class="label">Referral Program</span></a>
+    <a class="nav-item" href="prize-pool.html"><span class="icon">🏆</span><span class="label">Weekly Prize Pool</span></a>
+
+    <div class="drawer-footer">
+      <a class="nav-item" href="#" onclick="clearSession(); window.location.href='index.html';">
+        <span class="icon">🚪</span><span class="label">Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="main-content" style="max-width:640px;">
+    <div class="page-head">
+      <h2>💬 Support</h2>
+      <p style="color:var(--text-dim); font-size:0.9rem;">Write your question here. Our reply appears in this chat.</p>
+    </div>
+
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div id="chat" style="height:52vh; min-height:280px; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px;">
+        <div style="color:var(--text-dim); text-align:center; margin:auto;">Loading...</div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding:12px; background:var(--surface-2);">
+        <textarea id="msg-input" rows="2" maxlength="500" placeholder="Type your message..."
+          style="width:100%; resize:none; border-radius:10px; padding:10px 12px; font-family:inherit;"></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:10px;">
+          <span id="char-count" style="font-size:0.78rem; color:var(--text-dim);">0 / 500</span>
+          <button class="btn btn-gold" id="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+        <div id="send-msg" style="margin-top:8px; font-size:0.82rem;"></div>
+      </div>
+    </div>
+    <p style="font-size:0.78rem; color:var(--text-dim); margin-top:10px;">Never share your password or private keys in this chat. We will never ask for them.</p>
+
+    <div class="card" id="telegram-card" style="display:none; margin-top:18px; text-align:center;">
+      <h3 style="margin-bottom:6px;">✈️ Join our Telegram group</h3>
+      <p style="color:var(--text-dim); font-size:0.88rem; margin-bottom:12px;">Updates, help and the community.</p>
+      <a id="telegram-link" class="btn btn-gold" href="#" target="_blank" rel="noopener noreferrer">Open Telegram Group</a>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+  const user = requireLogin();
+  let unsub = null;
+  const MAX_LEN = 500, MIN_GAP_MS = 15 * 1000, MAX_PER_DAY = 10, DAY_MS = 24 * 60 * 60 * 1000;
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function chatNote(html) { document.getElementById('chat').innerHTML = '<div style="color:var(--text-dim); text-align:center; margin:auto;">' + html + '</div>'; }
+  function lockInput() { document.getElementById('send-btn').disabled = true; document.getElementById('msg-input').disabled = true; }
+
+  if (user) {
+    document.getElementById('user-name').innerText = user.name;
+    document.getElementById('user-email').innerText = user.email;
+    document.getElementById('user-pic').src = user.picture || `https://api.dicebear.com/7.x/initials/svg?seed=${user.name}`;
+    apiGet('getUserFull', { email: user.email }).then(res => {
+      if (res.success) document.getElementById('balance-amount').innerText = formatTokens(res.user.Balance || 0);
+    });
+
+    const tg = (typeof getTelegramGroupUrl === 'function' ? getTelegramGroupUrl() : (typeof CONFIG !== 'undefined' && CONFIG.TELEGRAM_GROUP_URL)) || '';
+    if (/^https:\/\/(t\.me|telegram\.me)\//i.test(tg)) {
+      document.getElementById('telegram-link').href = tg;
+      document.getElementById('telegram-card').style.display = 'block';
+    }
+
+    document.getElementById('msg-input').addEventListener('input', e => {
+      document.getElementById('char-count').innerText = e.target.value.length + ' / ' + MAX_LEN;
+    });
+    document.getElementById('msg-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+    startChat();
+  }
+
+  // The chat now lives in Firebase and updates live: no refresh timer needed.
+  async function startChat() {
+    if (!fbConfigured()) { chatNote('Chat is not set up yet.'); lockInput(); return; }
+    const fbUser = await fbWaitForUser();
+    if (!fbUser) {
+      chatNote('To use the chat, please log in once more.<br><br><button class="btn btn-gold" onclick="clearSession(); window.location.href=\'index.html\';">Log in again</button>');
+      lockInput();
+      return;
+    }
+    // No orderBy here on purpose: a plain "uid ==" query needs no extra index. The messages are sorted in the page.
+    unsub = fbDb().collection('support').where('uid', '==', fbUser.uid)
+      .onSnapshot(snap => {
+        const list = snap.docs.map(d => d.data({ serverTimestamps: 'estimate' }));
+        const ms = m => (m.createdAt && m.createdAt.toMillis) ? m.createdAt.toMillis() : Date.now();
+        list.sort((a, b) => ms(a) - ms(b));
+        renderChat(list.slice(-50));
+      }, err => {
+        console.warn(err);
+        chatNote('<span style="color:var(--danger);">Could not load messages. Please try again later.</span><br><span style="font-size:0.72rem;">Error: ' + escapeHtml((err && (err.code || err.message)) || 'unknown') + '</span>');
+      });
+  }
+
+  function renderChat(messages) {
+    const chat = document.getElementById('chat');
+    const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+    if (!messages.length) { chatNote('No messages yet.<br>Write your question below and we will reply here.'); return; }
+    const t = ts => ts && ts.toMillis ? new Date(ts.toMillis()).toLocaleString() : '';
+    chat.innerHTML = messages.map(m => {
+      const you = `
+        <div style="align-self:flex-end; max-width:85%;">
+          <div style="background:linear-gradient(135deg, var(--gold-bright), var(--gold)); color:#16182C; padding:10px 14px; border-radius:14px 14px 4px 14px; white-space:pre-wrap; word-break:break-word;">${escapeHtml(m.message)}</div>
+          <div style="font-size:0.7rem; color:var(--text-dim); text-align:right; margin-top:3px;">${t(m.createdAt)}</div>
+        </div>`;
+      const reply = m.reply ? `
+        <div style="align-self:flex-start; max-width:85%;">
+          <div style="font-size:0.72rem; color:var(--teal); margin-bottom:3px;">Support</div>
+          <div style="background:var(--surface-3); padding:10px 14px; border-radius:14px 14px 14px 4px; white-space:pre-wrap; word-break:break-word;">${escapeHtml(m.reply)}</div>
+          ${m.repliedAt ? `<div style="font-size:0.7rem; color:var(--text-dim); margin-top:3px;">${t(m.repliedAt)}</div>` : ''}
+        </div>` : `
+        <div style="align-self:flex-start; font-size:0.74rem; color:var(--text-dim);">⏳ Waiting for a reply...</div>`;
+      return you + reply;
+    }).join('');
+    if (nearBottom || chat.dataset.first !== '1') { chat.scrollTop = chat.scrollHeight; chat.dataset.first = '1'; }
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('msg-input');
+    const msg = document.getElementById('send-msg');
+    const text = input.value.trim();
+    const fail = t => { msg.style.color = 'var(--danger)'; msg.innerText = t; };
+    if (text.length < 3) return fail('Please write a little more.');
+    if (text.length > MAX_LEN) return fail('Message is too long (max ' + MAX_LEN + ' characters).');
+    const fbUser = window.firebase && firebase.apps.length ? firebase.auth().currentUser : null;
+    if (!fbUser) return fail('Please log out and log in again, then try once more.');
+
+    const btn = document.getElementById('send-btn');
+    btn.disabled = true;
+    msg.style.color = 'var(--text-dim)';
+    msg.innerText = 'Sending...';
+    try {
+      const db = fbDb();
+      const ts = firebase.firestore.FieldValue.serverTimestamp();
+      const metaRef = db.collection('supportMeta').doc(fbUser.uid);
+      // the meta document keeps the spam limits (15 s gap, 10 messages per 24 h); the security rules check them again on the server
+      let dayStart = ts, dayCount = 1;
+      const snap = await metaRef.get();
+      if (snap.exists) {
+        const m = snap.data();
+        if (m.lastAt && Date.now() - m.lastAt.toMillis() < MIN_GAP_MS) { btn.disabled = false; return fail('Please wait a few seconds before sending another message.'); }
+        if (m.dayStart && Date.now() - m.dayStart.toMillis() <= DAY_MS) {
+          if ((m.dayCount || 0) >= MAX_PER_DAY) { btn.disabled = false; return fail('Daily message limit reached. Please try again tomorrow.'); }
+          dayStart = m.dayStart; dayCount = (m.dayCount || 0) + 1;
+        }
+      }
+      const batch = db.batch();
+      batch.set(metaRef, { lastAt: ts, dayStart: dayStart, dayCount: dayCount });
+      batch.set(db.collection('support').doc(), {
+        uid: fbUser.uid, userId: String(user.userId || '').slice(0, 60), name: String(user.name || 'User').slice(0, 100),
+        email: user.email, message: text, createdAt: ts, reply: '', status: 'open'
+      });
+      await batch.commit();
+      input.value = '';
+      document.getElementById('char-count').innerText = '0 / ' + MAX_LEN;
+      msg.innerText = '';
+    } catch (e) {
+      console.warn(e);
+      fail('Could not send. Please wait a few seconds and try again.');
+    }
+    btn.disabled = false;
+  }
+</script>
+
+</body>
+</html>
