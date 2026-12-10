@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>AdsLab test</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #0B0D1E; color: #F2F4FF; font-family: system-ui, sans-serif; line-height: 1.5; }
+  .box { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 1.2rem; margin: 0 0 6px; }
+  .warn { background: rgba(245,185,66,0.10); border: 1px solid rgba(245,185,66,0.4); color: #FFD36B; border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin: 10px 0 14px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: #14172E; border: 1px solid rgba(255,255,255,0.10); font-size: 0.88rem; }
+  .row b { font-weight: 600; }
+  .row span { text-align: right; word-break: break-all; }
+  .ok { color: #4ADE80; } .bad { color: #FF7B8A; } .wait { color: #9AA0C3; }
+  button { width: 100%; margin: 6px 0 12px; padding: 14px; border: 0; border-radius: 12px; font-weight: 700; font-size: 1rem; background: #F5B942; color: #1B1408; }
+  #verdict { margin-top: 14px; padding: 14px; border-radius: 14px; background: #1B1F3B; border: 1px solid rgba(255,255,255,0.14); font-size: 0.9rem; }
+  #log { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #14172E; font-size: 0.74rem; color: #9AA0C3; white-space: pre-wrap; word-break: break-word; min-height: 40px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>AdsLab test</h1>
+  <div>This page loads the AdsLab script exactly like the website does and tells you what happens.</div>
+  <div class="warn">Open this page in the same browser where the website works, on your real site address. Delete this file after the test.</div>
+
+  <div class="row"><b>Website address</b><span id="r-host" class="wait">…</span></div>
+  <div class="row"><b>Page is not inside a frame</b><span id="r-top" class="wait">…</span></div>
+  <div class="row"><b>Interstitial key is set</b><span id="r-key" class="wait">…</span></div>
+  <div class="row"><b>AdsLab script (sdk.js)</b><span id="r-sdk" class="wait">loading…</span></div>
+  <div class="row"><b>Show-ad function is ready</b><span id="r-fn" class="wait">waiting…</span></div>
+
+  <button type="button" id="show-btn">Show an ad now</button>
+  <div id="verdict">Testing… please wait 10 seconds.</div>
+  <div id="log"></div>
+</div>
+
+<script>
+  const INT_KEY = 'int-XhZJuvWHfRIK';
+  const $ = id => document.getElementById(id);
+  const logEl = $('log');
+  const log = t => { logEl.textContent += new Date().toLocaleTimeString() + '  ' + t + '\n'; };
+  const set = (id, text, cls) => { const e = $(id); e.textContent = text; e.className = cls; };
+  const state = { sdk: 'wait', fn: 'wait' };
+
+  let uid = 'TEST_USER';
+  try { const s = JSON.parse(localStorage.getItem('vexora_user') || 'null'); if (s && s.userId) uid = String(s.userId); } catch (e) {}
+
+  set('r-host', location.host, 'wait');
+  set('r-top', window.top === window ? 'yes' : 'no', window.top === window ? 'ok' : 'bad');
+
+  window.ADSLAB_INT = INT_KEY;
+  window.ADSLAB_USER = uid;
+  set('r-key', window.ADSLAB_INT ? 'yes' : 'no', window.ADSLAB_INT ? 'ok' : 'bad');
+
+  window.addEventListener('error', e => log('Page error: ' + (e.message || 'unknown')));
+  window.addEventListener('unhandledrejection', e => log('Promise error: ' + ((e.reason && (e.reason.message || e.reason)) || 'unknown')));
+
+  const s = document.createElement('script');
+  s.src = 'https://adslab.me/api/sdk.js';
+  s.async = true;
+  s.onload = () => { state.sdk = 'ok'; set('r-sdk', 'loaded ✓', 'ok'); log('sdk.js loaded'); };
+  s.onerror = () => { state.sdk = 'bad'; set('r-sdk', 'BLOCKED ✗', 'bad'); log('sdk.js could not be loaded (blocked or offline)'); };
+  document.head.appendChild(s);
+
+  let tries = 0;
+  const poll = setInterval(() => {
+    if (typeof window.adslabShowInterstitial === 'function') { clearInterval(poll); state.fn = 'ok'; set('r-fn', 'yes ✓', 'ok'); log('adslabShowInterstitial exists'); }
+    else if (++tries > 40) { clearInterval(poll); state.fn = 'bad'; set('r-fn', 'NOT FOUND ✗', 'bad'); }
+  }, 250);
+
+  $('show-btn').addEventListener('click', () => {
+    if (typeof window.adslabShowInterstitial !== 'function') { log('Button: the function is not ready yet'); return; }
+    try { log('Button: asking AdsLab for an ad…'); const r = window.adslabShowInterstitial(); if (r && r.then) r.then(() => log('AdsLab answered (promise finished)')).catch(err => log('AdsLab error: ' + (err && err.message || err))); }
+    catch (e) { log('AdsLab threw an error: ' + e.message); }
+  });
+
+  setTimeout(() => {
+    const v = $('verdict');
+    if (state.sdk === 'bad') {
+      v.innerHTML = '❌ <b>The AdsLab script is blocked.</b> An ad blocker, Private DNS, VPN or the network is stopping adslab.me. Turn Private DNS off, try another browser or network, then test again.';
+    } else if (state.sdk === 'ok' && state.fn === 'ok') {
+      v.innerHTML = '✅ <b>The script works and the ad function is ready.</b> Now press <b>Show an ad now</b>. If no ad appears (and the log says nothing), AdsLab has no ad to send right now or this website address is not the one approved in your AdsLab account: check that <b>' + location.host + '</b> is exactly the website you added there.';
+    } else if (state.sdk === 'ok') {
+      v.innerHTML = '⚠️ <b>The script loaded but the show-ad function did not appear.</b> The key may be wrong or this website address is not approved in AdsLab. Check the website address and the key in your AdsLab account.';
+    } else {
+      v.innerHTML = '⏳ Still waiting. Reload the page once and wait 10 seconds.';
+    }
+  }, 10000);
+</script>
+</body>
+</html>
