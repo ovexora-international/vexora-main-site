@@ -7,7 +7,7 @@
 //   ADSLAB_USER_SHARE         optional: the part of the reward the user gets, 0.7 = 70% (default 0.7)
 // After saving the variables: Deployments > the latest one > Redeploy.
 
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwKJy5tNub9YwG2Og_695bTER4287c65N_zY8Y8AVcBYt0ooq9yxpvQzCCoquJFdP2NKg/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCZjoWqYJpaOfoQnkllciCJxI7eO0S413FXJkxTEAGTd1xWpy1dKVoouaMFWuo_2IptQ/exec';
 const DEFAULT_PLACEMENT = 'task-O354tT4fwiyG';
 const TOKENS_PER_USDT = 100000;                     // same as config.js: 100,000 Token = 1 USDT
 // the user gets 70% of what AdsLab pays for the task, the site keeps 30%. To change it: Vercel variable ADSLAB_USER_SHARE (0.7 = 70%).
