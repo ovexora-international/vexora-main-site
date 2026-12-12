@@ -1,6 +1,7 @@
 /**************************************************************
  * AdsLab interstitial (full-screen ad), shown at natural breaks only.
- * Used on the PTC page only: after a reward was claimed, and then every minute while the visitor stays on the page.
+ * Used on the PTC page only: when the visitor taps the "AdsLab Ads" button, and once after a PTC reward was claimed.
+ * There is no timer any more: no ad appears by itself while the visitor is just browsing.
  * To switch it off for the whole site: ENABLED = false.
  *
  * TEST: open  earn-ptc.html?adsdebug=1  while logged in. A small box at the bottom tells what happens
@@ -57,9 +58,12 @@
   function showFunction() { return window.showint_adslab || window.adslabShowInterstitial || null; }
 
   // returns true when an ad was requested, false when it was skipped (switched off, too soon, not logged in)
-  window.vexoraInterstitial = function (force) {
+  // force = true: ignore the one-per-minute rule (used by the AdsLab button).
+  // onStatus(state, text) is optional: 'shown' (the ad was requested), 'finished' (the visitor closed it), 'error' (no ad / blocked).
+  window.vexoraInterstitial = function (force, onStatus) {
+    const report = function (state, text) { try { if (typeof onStatus === 'function') onStatus(state, text); } catch (e) {} };
     try {
-      if (!ENABLED || !currentUserId()) { note('Skipped: switched off or not logged in', true); return false; }
+      if (!ENABLED || !currentUserId()) { note('Skipped: switched off or not logged in', true); report('error', 'unavailable'); return false; }
       const last = Number(sessionStorage.getItem('vexora_adslab_last') || 0);
       if (!force && Date.now() - last < MIN_GAP_MS) return false;
       loadSdk();
@@ -73,16 +77,19 @@
             const r = fn();
             if (r && typeof r.then === 'function') {
               note('Ad requested…');
-              r.then(function () { note('Ad finished'); }, function (err) { note('AdsLab says: ' + err, true); });
-            }
-          } catch (e) { note('AdsLab error: ' + e.message, true); }
+              report('shown');
+              r.then(function () { note('Ad finished'); report('finished'); },
+                     function (err) { note('AdsLab says: ' + err, true); report('error', String(err)); });
+            } else { report('shown'); }
+          } catch (e) { note('AdsLab error: ' + e.message, true); report('error', e.message); }
         } else if (++tries > 40) {
           clearInterval(timer);
           note('The AdsLab show-ad function did not appear', true);
+          report('error', 'not loaded');
         }
       }, 250);
       return true;
-    } catch (e) { return false; }
+    } catch (e) { report('error', e.message); return false; }
   };
 
   if (DEBUG) {
