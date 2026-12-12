@@ -5,7 +5,7 @@
  *    If something inside the frame does not work (a popup, the video), set it to false.
  **************************************************************/
 (function () {
-  const APP_KEY = 'PASTE_APP_KEY_HERE';
+  const APP_KEY = 'app_d794d463383bcb141ad6d270';
   const SANDBOX = true;
 
   const KEY_OK = /^[A-Za-z0-9_-]{6,100}$/;
