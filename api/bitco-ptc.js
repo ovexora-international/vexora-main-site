@@ -8,7 +8,7 @@
 //   APPS_SCRIPT_URL           optional: the Apps Script web app URL (the same one postback.js uses is built in below)
 // After saving the variables: Deployments > the latest one > Redeploy.
 
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCZjoWqYJpaOfoQnkllciCJxI7eO0S413FXJkxTEAGTd1xWpy1dKVoouaMFWuo_2IptQ/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwKJy5tNub9YwG2Og_695bTER4287c65N_zY8Y8AVcBYt0ooq9yxpvQzCCoquJFdP2NKg/exec';
 
 // websites that may call this function from the browser (the website and this function can be on different domains)
 const ALLOWED_ORIGINS = [
@@ -87,7 +87,7 @@ export default async function handler(req, res) {
   // 2) ask BitcoTasks for this user's PTC ads
   try {
     const r = await fetch('https://bitcotasks.com/api/' + encodeURIComponent(key) + '/' + encodeURIComponent(userId) + '/' + encodeURIComponent(ip),
-      { headers: { Authorization: 'Bearer ' + bearer, Accept: 'application/json' } });
+      { headers: { Authorization: 'Bearer ' + bearer, Accept: 'application/json', 'User-UA': String(req.headers['user-agent'] || '').slice(0, 300) } });   // BitcoTasks wants the VISITOR's browser, ads are chosen for the visitor's device
     const text = await r.text();
     if (r.status !== 200) {
       const blocked = /error code:\s*10(05|20)|cloudflare/i.test(text);   // Cloudflare firewall page
