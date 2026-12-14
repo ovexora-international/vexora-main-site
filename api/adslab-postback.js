@@ -5,7 +5,7 @@
 // In your AdsLab account: Websites > your website > Postback URL =  https://vexorainternational.online/api/adslab-postback
 // (no "?" in it: AdsLab adds uid, txid, reward, signature ... by itself)
 
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwKJy5tNub9YwG2Og_695bTER4287c65N_zY8Y8AVcBYt0ooq9yxpvQzCCoquJFdP2NKg/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCZjoWqYJpaOfoQnkllciCJxI7eO0S413FXJkxTEAGTd1xWpy1dKVoouaMFWuo_2IptQ/exec';
 const SAFE = /^[A-Za-z0-9_\-=.:]{1,100}$/;
 
 export default async function handler(req, res) {
