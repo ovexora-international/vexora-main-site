@@ -8,7 +8,7 @@
 //   APPS_SCRIPT_URL           optional: the Apps Script web app URL (the same one postback.js uses is built in below)
 // After saving the variables: Deployments > the latest one > Redeploy.
 
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwKJy5tNub9YwG2Og_695bTER4287c65N_zY8Y8AVcBYt0ooq9yxpvQzCCoquJFdP2NKg/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCZjoWqYJpaOfoQnkllciCJxI7eO0S413FXJkxTEAGTd1xWpy1dKVoouaMFWuo_2IptQ/exec';
 
 // websites that may call this function from the browser (the website and this function can be on different domains)
 const ALLOWED_ORIGINS = [
