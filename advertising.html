@@ -145,10 +145,10 @@
         <div class="field">
           <label>Duration</label>
           <select id="ad-duration" onchange="updatePrice()">
-            <option value="5">5 seconds — user earns 20 Token</option>
-            <option value="10">10 seconds — user earns 30 Token</option>
-            <option value="30">30 seconds — user earns 50 Token</option>
-            <option value="60">60 seconds — user earns 75 Token</option>
+            <option value="5">5 seconds</option>
+            <option value="10">10 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="60">60 seconds</option>
           </select>
         </div>
 
@@ -159,8 +159,8 @@
 
         <div class="card" style="background:var(--surface-2); margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between;">
-            <span style="color:var(--text-dim);">User reward per view</span>
-            <span id="price-per-view" class="price-tag">20 Token</span>
+            <span style="color:var(--text-dim);">Price per 1,000 views</span>
+            <span id="price-per-view" class="price-tag">…</span>
           </div>
           <div style="display:flex; justify-content:space-between; margin-top:8px;">
             <span style="color:var(--text-dim);">Total Cost (you pay)</span>
@@ -193,9 +193,9 @@
 <script src="config.js"></script>
 <script>
   const user = requireLogin();
-  const rewardTokenMap = { "5": 20, "10": 30, "30": 50, "60": 75 };
-  const PLATFORM_MARGIN = 1.3;       // must match PTC_MARGIN in Code.gs
-  const MIN_VIEWS = 100;
+  // The advertiser's prices come from the server (action getAdRates). The server also recalculates every order.
+  let adRates = null;                // { "5": USDT per 1,000 views, ... }
+  let MIN_VIEWS = 100;
   let proofBase64 = null;
   let adCredit = 0;
 
@@ -256,14 +256,34 @@
       if (res.success) document.getElementById('balance-amount').innerText = formatTokens(res.user.Balance || 0);
     });
     renderPayInfo();
+    loadRates();
     loadAdCredit();
     loadPaymentHistory();
+  }
+
+  async function loadRates() {
+    try {
+      const res = await apiGet('getAdRates');
+      if (res && res.success && res.rates) {
+        adRates = res.rates;
+        if (Number(res.minViews) > 0) MIN_VIEWS = Number(res.minViews);
+        // write each price into its option, e.g. "5 seconds — 0.27 USDT per 1,000 views"
+        Array.from(document.getElementById('ad-duration').options).forEach(o => {
+          const r = Number(adRates[o.value]);
+          if (r > 0) o.text = o.value + ' seconds — ' + r.toFixed(2) + ' USDT per 1,000 views';
+        });
+        const vi = document.getElementById('ad-views');
+        if (vi) vi.min = MIN_VIEWS;
+      }
+    } catch (e) { /* prices stay unknown: the page tells the advertiser to reload */ }
+    updatePrice();
   }
 
   function adCost() {
     const duration = document.getElementById('ad-duration').value;
     const views = Math.floor(Number(document.getElementById('ad-views').value || 0));
-    return { duration, views, cost: tokensToUSDT(rewardTokenMap[duration]) * PLATFORM_MARGIN * views };
+    const per1000 = adRates ? Number(adRates[duration]) : 0;
+    return { duration, views, per1000, cost: per1000 > 0 ? Math.round(per1000 / 1000 * views * 1e6) / 1e6 : 0 };
   }
 
   // same rule as the server: only youtube.com / youtu.be links with an 11-character video id
@@ -279,9 +299,8 @@
   }
 
   function updatePrice() {
-    const { duration, cost } = adCost();
-    const rewardTokens = rewardTokenMap[duration];
-    document.getElementById('price-per-view').innerText = formatTokens(rewardTokens);
+    const { per1000, cost } = adCost();
+    document.getElementById('price-per-view').innerText = per1000 > 0 ? per1000.toFixed(2) + ' USDT' : '…';
     document.getElementById('total-cost').innerText = cost.toFixed(5) + ' USDT';
     const after = adCredit - cost;
     const el = document.getElementById('credit-after');
@@ -386,6 +405,11 @@
     if (views < MIN_VIEWS) {
       msg.style.color = 'var(--danger)';
       msg.innerText = 'Minimum ' + MIN_VIEWS + ' views.';
+      return;
+    }
+    if (!adRates) {
+      msg.style.color = 'var(--danger)';
+      msg.innerText = 'Prices could not be loaded. Please reload the page and try again.';
       return;
     }
     if (cost > adCredit + 1e-9) {
