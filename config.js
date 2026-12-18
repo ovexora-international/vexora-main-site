@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return a;
   }
 
-  [['history.html', '📜', 'History'], ['support.html', '💬', 'Support']].forEach(function (it) {
+  [['history.html', '📜', 'History'], ['support.html', '💬', 'Support'], ['terms.html', '📄', 'Terms & Conditions'], ['privacy.html', '🔒', 'Privacy Policy']].forEach(function (it) {
     if (drawer.querySelector('a[href="' + it[0] + '"]')) return;
     const el = makeItem(it[0], it[1], it[2], false);
     if (footer) drawer.insertBefore(el, footer); else drawer.appendChild(el);
