@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/app.js": {
+      "maxDuration": 30
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/app?action=cron&job=weekly",
+      "schedule": "30 19 * * 0"
+    },
+    {
+      "path": "/api/app?action=cron&job=daily",
+      "schedule": "0 23 * * *"
+    }
+  ]
+}
