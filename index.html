@@ -120,6 +120,18 @@
   }
   @media (max-width: 360px) { .features { grid-template-columns: 1fr; } .trust-row span { font-size: .7rem; } }
   @media (prefers-reduced-motion: reduce) { .blob, .float, .coin { animation: none; } }
+
+  /* ---------- terms checkbox (v5) ---------- */
+  .terms-row { display: flex; align-items: flex-start; gap: 10px; text-align: left; margin: 4px 0 14px; padding: 10px 12px;
+               border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); }
+  .terms-row input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 1px; accent-color: #ffc94d; cursor: pointer; }
+  .terms-row label { font-size: .8rem; line-height: 1.5; color: rgba(255,255,255,.86); cursor: pointer; }
+  .terms-row a { color: #ffe08a; text-decoration: underline; text-underline-offset: 2px; }
+  .terms-row.shake { animation: shake .35s; border-color: #ff9aa2; }
+  @keyframes shake { 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
+  #g-btn.locked { opacity: .45; pointer-events: none; filter: grayscale(.4); }
+  .legal-links { margin-top: 16px; text-align: center; font-size: .74rem; color: rgba(255,255,255,.7); }
+  .legal-links a { color: #ffe08a; text-decoration: underline; text-underline-offset: 2px; margin: 0 6px; }
 </style>
 </head>
 <body>
@@ -150,7 +162,12 @@
 
         <div class="invited" id="invited-chip">🤝 You were invited by a friend</div>
 
-        <div id="g-btn"></div>
+        <div class="terms-row" id="terms-row">
+          <input type="checkbox" id="terms-check">
+          <label for="terms-check">I am 18 or older and I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</label>
+        </div>
+
+        <div id="g-btn" class="locked"></div>
         <div id="loading-msg"></div>
 
         <div class="ip-note">
@@ -177,6 +194,8 @@
     <div class="stat"><div class="num">24/7</div><div class="lab">Live Ads Board</div></div>
     <div class="stat"><div class="num">Ł</div><div class="lab">LTC Payouts</div></div>
   </section>
+
+  <div class="legal-links"><a href="terms.html">Terms &amp; Conditions</a> · <a href="privacy.html">Privacy Policy</a></div>
 
 </main>
 
@@ -232,9 +251,29 @@
   document.addEventListener('DOMContentLoaded', initGoogle);
   window.addEventListener('load', initGoogle);
 
+  // ---- terms checkbox: the Google button works only after it is ticked ----
+  const TERMS_VERSION = '2026-12-17';
+  (function () {
+    const box = document.getElementById('terms-check'), btn = document.getElementById('g-btn');
+    function sync() { btn.classList.toggle('locked', !box.checked); }
+    box.addEventListener('change', sync);
+    try { box.checked = localStorage.getItem('vexora_terms_ok') === TERMS_VERSION; } catch (e) {}
+    sync();
+    // a tap on the locked button area shakes the checkbox so people see what is missing
+    btn.parentElement.addEventListener('click', function (e) {
+      if (!box.checked) { const row = document.getElementById('terms-row'); row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); }
+    });
+  })();
+
   // Google Identity Services callback
   async function handleGoogleLogin(response) {
     const msg = document.getElementById('loading-msg');
+    if (!document.getElementById('terms-check').checked) {
+      msg.style.color = '#ff9aa2';
+      msg.innerText = 'Please tick the box to accept the Terms & Conditions first.';
+      return;
+    }
+    try { localStorage.setItem('vexora_terms_ok', TERMS_VERSION); } catch (e) {}
     msg.style.color = 'rgba(255,255,255,0.8)';
     msg.innerText = 'Signing you in...';
 
@@ -243,7 +282,8 @@
       // directly with Google, so the server (not the browser) decides who just logged in.
       const result = await apiPost('loginWithGoogle', {
         idToken: response.credential,
-        referredBy: getStoredReferralCode()
+        referredBy: getStoredReferralCode(),
+        acceptedTerms: TERMS_VERSION
       });
 
       if (result.success) {
