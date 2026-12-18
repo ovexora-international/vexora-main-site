@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>PTC Ads — Vexora International</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,15 +64,15 @@
          color:var(--success); background:rgba(74,222,128,0.10); border:1px solid rgba(74,222,128,0.35);"></div>
 
     <!-- four separate PTC sections -->
-    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:10px;">
-      <button type="button" class="btn btn-gold" id="tab-frame" onclick="setTab('frame')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">🖼 Frame Ads <span id="n-frame"></span></button>
-      <button type="button" class="btn btn-outline" id="tab-tab" onclick="setTab('tab')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">🌐 No-Frame Ads <span id="n-tab"></span></button>
-      <button type="button" class="btn btn-outline" id="tab-video" onclick="setTab('video')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">🎥 Video Ads <span id="n-video"></span></button>
-      <button type="button" class="btn btn-outline" id="tab-ccx" onclick="setTab('ccx')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">⚡ PTC / Video <span id="n-ccx"></span></button>
-      <button type="button" class="btn btn-outline" id="tab-bitco" onclick="setTab('bitco')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">🪙 BitcoTasks <span id="n-bitco"></span></button>
-      <button type="button" class="btn btn-outline" id="tab-adslab" onclick="setTab('adslab')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">📺 AdsLab Ads <span id="n-adslab"></span></button>
-      <button type="button" class="btn btn-outline" id="tab-myt" onclick="setTab('myt')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">🎬 Video Wall <span id="n-myt"></span></button>
-      <button type="button" class="btn btn-outline" id="tab-tasks" onclick="setTab('tasks')" style="padding:10px 4px; font-size:0.82rem; line-height:1.3;">📋 AdsLab Tasks <span id="n-tasks"></span></button>
+    <div class="ptc-tabs" role="tablist">
+      <button type="button" class="ptc-tab active" role="tab" id="tab-frame" onclick="setTab('frame')">🖼 Frame Ads <span id="n-frame"></span></button>
+      <button type="button" class="ptc-tab" role="tab" id="tab-tab" onclick="setTab('tab')">🌐 No-Frame Ads <span id="n-tab"></span></button>
+      <button type="button" class="ptc-tab" role="tab" id="tab-video" onclick="setTab('video')">🎥 Video Ads <span id="n-video"></span></button>
+      <button type="button" class="ptc-tab" role="tab" id="tab-ccx" onclick="setTab('ccx')">⚡ PTC / Video <span id="n-ccx"></span></button>
+      <button type="button" class="ptc-tab" role="tab" id="tab-bitco" onclick="setTab('bitco')">🪙 BitcoTasks <span id="n-bitco"></span></button>
+      <button type="button" class="ptc-tab" role="tab" id="tab-adslab" onclick="setTab('adslab')">📺 AdsLab Ads <span id="n-adslab"></span></button>
+      <button type="button" class="ptc-tab" role="tab" id="tab-myt" onclick="setTab('myt')">🎬 Video Wall <span id="n-myt"></span></button>
+      <button type="button" class="ptc-tab" role="tab" id="tab-tasks" onclick="setTab('tasks')">📋 AdsLab Tasks <span id="n-tasks"></span></button>
     </div>
     <p id="tab-desc" style="color:var(--text-dim); font-size:0.85rem; margin-bottom:14px;"></p>
 
@@ -211,7 +211,7 @@
     const ready = m => allAds.filter(a => adMode(a) === m && !a.AvailableAt).length;
     const counts = { frame: ready('frame'), tab: ready('tab'), video: ready('video'), bitco: btAds.length, ccx: cxAds.length, tasks: alTasks.length };
     ['frame', 'tab', 'video', 'ccx', 'bitco', 'adslab', 'myt', 'tasks'].forEach(k => {
-      document.getElementById('tab-' + k).className = 'btn ' + (k === currentTab ? 'btn-gold' : 'btn-outline');
+      document.getElementById('tab-' + k).className = 'ptc-tab' + (k === currentTab ? ' active' : '');
       document.getElementById('n-' + k).innerText = counts[k] ? '(' + counts[k] + ')' : '';
     });
     document.getElementById('tab-desc').innerText = TAB_TEXT[currentTab];
