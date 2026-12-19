@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex">
+<title>Firebase test switch</title>
+<style>
+  body { margin:0; padding:20px; background:#0B0D1E; color:#F2F4FF; font-family:system-ui,sans-serif; line-height:1.6; }
+  .box { max-width:440px; margin:0 auto; }
+  h1 { font-size:1.2rem; } .state { padding:14px; border-radius:12px; background:#14172E; border:1px solid rgba(255,255,255,.14); margin:14px 0; font-weight:700; }
+  button { width:100%; padding:14px; margin-bottom:10px; border:0; border-radius:12px; font-size:1rem; font-weight:700; cursor:pointer; }
+  .on { background:#F5B942; color:#16182C; } .off { background:#2A2F55; color:#F2F4FF; } .test { background:#3EE6D0; color:#16182C; }
+  small { color:#9AA0C3; display:block; margin-top:10px; } pre { white-space:pre-wrap; word-break:break-word; font-size:.8rem; background:#14172E; padding:10px; border-radius:10px; }
+</style></head><body><div class="box">
+<h1>Firebase test switch</h1>
+<p>This changes ONLY this browser. Other users stay on the old system. Delete this file when the move is finished.</p>
+<div class="state" id="state">…</div>
+<button class="on" onclick="setMode('firebase')">Use Firebase (test)</button>
+<button class="off" onclick="setMode('sheets')">Back to Sheets (normal)</button>
+<button class="test" onclick="ping()">Test the connection</button>
+<pre id="out"></pre>
+<small>After switching, open the site, log in as usual (your old login keeps working) and test: Home, faucet, PTC, shortlinks, withdraw, advertising, admin.</small>
+</div>
+<script>
+  function show() { var on = localStorage.getItem('vexora_api_test') === 'firebase'; document.getElementById('state').textContent = on ? 'This browser is using: FIREBASE (test)' : 'This browser is using: SHEETS (normal)'; }
+  function setMode(m) { if (m === 'firebase') localStorage.setItem('vexora_api_test', 'firebase'); else localStorage.removeItem('vexora_api_test'); show(); }
+  async function ping() {
+    var out = document.getElementById('out'); out.textContent = 'Testing…';
+    try { var r = await fetch('/api/app?action=getOfferwalls'); var j = await r.json(); out.textContent = j.success ? 'OK: backend answers. Offerwalls found: ' + (j.offerwalls || []).length : JSON.stringify(j); }
+    catch (e) { out.textContent = 'FAILED: ' + e.message; }
+  }
+  show();
+</script></body></html>
