@@ -1,10 +1,11 @@
+
 {
   "name": "vexora-international",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "scripts": {
     "test": "node test/run.js"
