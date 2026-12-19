@@ -55,8 +55,9 @@ export default async function handler(req, res) {
     // ---- no login needed ----
     if (action === 'offerwallPostback') return send(await O.offerwallPostback(q));
     if (action === 'bitcotaskPostback') return send(await O.offerwallPostback({ ...q, wall_id: q.wall_id || 'BCT1' }));
-    if (action === 'getOfferwalls') return json(await O.getActiveOfferwalls());
-    if (action === 'getPrizePool') return json(await A.getWeeklyPrizePool());
+    const cacheFor = sec => res.setHeader('Cache-Control', 'public, s-maxage=' + sec + ', stale-while-revalidate=' + sec * 5);   // same answer for everybody: served from Vercel's cache
+    if (action === 'getOfferwalls') { cacheFor(60); return json(await O.getActiveOfferwalls()); }
+    if (action === 'getPrizePool') { cacheFor(30); return json(await A.getWeeklyPrizePool()); }
     if (action === 'telegramWebhook') { const r = await T.telegramWebhook(body, req.headers['x-telegram-bot-api-secret-token']); return res.status(r.status).send(r.text); }
     if (action === 'migrationImport') return json(await A.migrationImport(body));
     if (action === 'cron') {
