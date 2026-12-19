@@ -15,7 +15,7 @@ const CONFIG = {
   // When the move is final, replace this whole line with:  API_URL: "https://www.vexorainternational.online/api/app",
   API_URL: (function () {
     try { if (localStorage.getItem('vexora_api_test') === 'firebase') return window.location.origin + '/api/app'; } catch (e) {}
-    return "https://script.google.com/macros/s/AKfycbxCZjoWqYJpaOfoQnkllciCJxI7eO0S413FXJkxTEAGTd1xWpy1dKVoouaMFWuo_2IptQ/exec";
+    return"https://script.google.com/macros/s/. https://vexorainternational.online/api/app";
   })(),
   GOOGLE_CLIENT_ID:"28032329800-cbomi45s0ioea9mfoqsq6rlk802gqg59.apps.googleusercontent.com",
   HCAPTCHA_SITE_KEY: "49de5aea-4cc0-4d06-93e4-aef6ab0c9a7e",
