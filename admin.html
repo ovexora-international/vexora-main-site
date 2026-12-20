@@ -347,16 +347,28 @@
   }
 
   // ---------------- OFFERWALLS ----------------
+  const SECRET_PILL = { set: ['🔑 secret saved', 'g'], env: ['🔑 secret saved (Vercel)', 'g'], missing: ['❌ secret missing', 'r'], bad: ['⚠️ secret looks wrong', 'y'] };
   function renderWalls(walls) {
-    return '<div class="a-h">Offerwalls</div><div class="a-sub">You can switch a wall on or off and change its Token number here. To add a brand-new wall use the Offerwalls tab of the Google Sheet (it holds secret keys).</div>' +
+    const form = '<div class="a-card"><b>➕ Add an offerwall</b>' +
+      '<label class="a-lab">Wall ID (letters/numbers, e.g. BCT2)</label><input class="a-in" id="nw-id" maxlength="12" autocapitalize="characters">' +
+      '<label class="a-lab">Provider name</label><input class="a-in" id="nw-name" maxlength="40">' +
+      '<label class="a-lab">Wall link (https://..., use [USER_ID] where the user id goes)</label><input class="a-in" id="nw-url" placeholder="https://...[USER_ID]">' +
+      '<label class="a-lab">Secret key / password from the provider</label><input class="a-in" id="nw-secret" autocomplete="off">' +
+      '<label class="a-lab">Token multiplier</label><input class="a-in" id="nw-mult" type="number" inputmode="numeric" value="1">' +
+      '<div class="a-btns"><button class="a-btn gold" data-act="wall-add">Add offerwall</button></div></div>';
+    return '<div class="a-h">Offerwalls</div><div class="a-sub">Switch a wall on or off, change its Token number, and paste its <b>secret key</b> here. The secret is only ever stored on the server: it is never shown again, so leave the box empty to keep the saved one. Rewards from a wall are refused until its secret is saved.</div>' +
       (walls.length ? walls.map(w => {
-        const id = esc(w.WallID);
-        return '<div class="a-card"><div class="a-row"><b>' + esc(w.ProviderName) + '</b>' + statusPill(w.Status) + '</div><div class="a-muted">' + id + '</div>' +
+        const id = esc(w.WallID), sp = SECRET_PILL[w.SecretState] || SECRET_PILL.missing;
+        return '<div class="a-card"><div class="a-row"><b>' + esc(w.ProviderName) + '</b>' + statusPill(w.Status) + '</div><div class="a-row"><span class="a-muted">' + id + (w.HasLink ? '' : ' · no wall link') + '</span>' + pill(sp[0], sp[1]) + '</div>' +
           '<label class="a-lab">Token multiplier (user share % × 100,000, e.g. 50000 = 50%)</label>' +
           '<input class="a-in" id="w-mult-' + id + '" type="number" inputmode="numeric" value="' + esc(w.TokenMultiplier) + '">' +
+          '<label class="a-lab">New secret key (empty = keep the saved one)</label>' +
+          '<input class="a-in" id="w-sec-' + id + '" autocomplete="off" placeholder="paste the secret / password / security hash">' +
+          '<label class="a-lab">Wall link (empty = keep)</label>' +
+          '<input class="a-in" id="w-url-' + id + '" placeholder="https://..." autocomplete="off">' +
           '<div class="a-btns"><button class="a-btn gold" data-act="wall" data-id="' + id + '" data-status="' + esc(w.Status) + '">Save</button>' +
           '<button class="a-btn" data-act="wall" data-id="' + id + '" data-status="' + (w.Status === 'active' ? 'inactive' : 'active') + '">' + (w.Status === 'active' ? '⏸ Turn off' : '▶️ Turn on') + '</button></div></div>';
-      }).join('') : '<div class="a-card empty">No offerwalls.</div>');
+      }).join('') : '<div class="a-card empty">No offerwalls.</div>') + form;
   }
   async function loadWalls() {
     const r = await call('get', 'adminOfferwalls');
@@ -493,8 +505,12 @@
         return afterAction(res, 'Saved');
       }
       if (act === 'wall') {
-        const res = await call('post', 'adminOfferwallUpdate', { wallId: id, status: b.dataset.status, tokenMultiplier: val('w-mult-' + id) });
+        const res = await call('post', 'adminOfferwallUpdate', { wallId: id, status: b.dataset.status, tokenMultiplier: val('w-mult-' + id), secretKey: val('w-sec-' + id), iframeUrl: val('w-url-' + id) });
         return afterAction(res, 'Saved');
+      }
+      if (act === 'wall-add') {
+        const res = await call('post', 'adminOfferwallAdd', { wallId: val('nw-id'), providerName: val('nw-name'), iframeUrl: val('nw-url'), secretKey: val('nw-secret'), tokenMultiplier: val('nw-mult'), status: 'active' });
+        return afterAction(res, 'Added');
       }
       if (act === 'prize-toggle') {
         const turnOn = b.dataset.enabled === 'true';
