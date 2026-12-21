@@ -56,7 +56,7 @@ export default async function handler(req, res) {
     await loadModules();
     await B.initDb();
     let body = {};
-    if (req.method === 'POST') { body = parseBody(req); if (body === null) return json({ success: false, error: 'Bad request.' }); }
+    if (req.method === 'POST') { body = parseBody(req); if (body === null) { if (q.action === 'offerwallPostback') body = {}; else return json({ success: false, error: 'Bad request.' }); } }
     else if (req.method !== 'GET') return json({ success: false, error: 'Method not allowed.' }, 405);
     const action = String(q.action || body.action || '');
     const ip = (String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || String(req.headers['x-real-ip'] || '') || String(body.ip || 'unknown')).slice(0, 45);
@@ -65,7 +65,7 @@ export default async function handler(req, res) {
     const send = r => { if (r && r.raw) { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.status(r.status || 200).send(r.text); } return json(r); };
 
     // ---- no login needed ----
-    if (action === 'offerwallPostback') return send(await O.offerwallPostback(q));
+    if (action === 'offerwallPostback') return send(await O.offerwallPostback(req.method === 'POST' ? { ...body, ...q } : q));
     if (action === 'bitcotaskPostback') return send(await O.offerwallPostback({ ...q, wall_id: q.wall_id || 'BCT1' }));
     const cacheFor = sec => res.setHeader('Cache-Control', 'public, s-maxage=' + sec + ', stale-while-revalidate=' + sec * 5);   // same answer for everybody: served from Vercel's cache
     if (action === 'getOfferwalls') { cacheFor(60); return json(await O.getActiveOfferwalls()); }
