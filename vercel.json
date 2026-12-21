@@ -4,6 +4,10 @@
     {
       "source": "/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/api/postback",
+      "destination": "/api/app?action=offerwallPostback"
     }
   ],
   "functions": {
