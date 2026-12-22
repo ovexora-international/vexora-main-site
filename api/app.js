@@ -3,6 +3,19 @@
 // so the website only needs  CONFIG.API_URL = "https://<your-site>/api/app"  in config.js.
 // The backend files are loaded INSIDE the handler (not at the top) so that a missing or broken file shows a readable message
 // in the browser instead of a blank "500 FUNCTION_INVOCATION_FAILED". Test it: open  /api/app?action=health
+// Vercel decodes only JSON / form / text bodies and DISCARDS the rest (for example a multipart/form-data postback), so this function reads
+// the raw body itself, exactly like the old api/postback.js did. It also lifts the 1 MB default limit (payment screenshots are bigger).
+export const config = { api: { bodyParser: false } };
+const BUILD = 'postback-body-v3';
+const MAX_BODY = 4000000;
+async function readBody(req) {
+  if (req.body !== undefined && req.body !== null) return req.body;            // already decoded by the platform (or by the tests)
+  if (req.method !== 'POST') return undefined;
+  const chunks = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > MAX_BODY) throw new Error('Request too large.'); chunks.push(c); }
+  return Buffer.concat(chunks);
+}
+
 let B, F, O, T, A;
 const MODULES = { base: '../lib/base.js', features: '../lib/features.js', offers: '../lib/offers.js', telegram: '../lib/telegram.js', admin: '../lib/admin.js', report: '../lib/report.js' };
 async function loadModules() {
@@ -11,7 +24,7 @@ async function loadModules() {
   B = b; F = f; O = o; T = t; A = a;                               // only set when ALL of them loaded
 }
 async function health() {
-  const out = { success: true, node: process.version, modules: {} };
+  const out = { success: true, build: BUILD, node: process.version, modules: {} };
   for (const [name, path] of Object.entries(MODULES)) {
     try { await import(path); out.modules[name] = 'ok'; } catch (e) { out.success = false; out.modules[name] = 'FAILED: ' + String(e && e.message).slice(0, 300); }
   }
@@ -77,7 +90,10 @@ export default async function handler(req, res) {
     await loadModules();
     await B.initDb();
     let body = {};
-    if (req.method === 'POST') { if (q.action === 'offerwallPostback') body = parsePostbackBody(req); else { body = parseBody(req); if (body === null) return json({ success: false, error: 'Bad request.' }); } }
+    if (req.method === 'POST') {
+      const holder = { body: await readBody(req), headers: req.headers };
+      if (q.action === 'offerwallPostback') body = parsePostbackBody(holder); else { body = parseBody(holder); if (body === null) return json({ success: false, error: 'Bad request.' }); }
+    }
     else if (req.method !== 'GET') return json({ success: false, error: 'Method not allowed.' }, 405);
     const action = String(q.action || body.action || '');
     const ip = (String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || String(req.headers['x-real-ip'] || '') || String(body.ip || 'unknown')).slice(0, 45);
