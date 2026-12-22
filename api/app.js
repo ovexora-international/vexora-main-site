@@ -37,6 +37,27 @@ const POST = {
   confirmTelegramLink: c => T.confirmTelegramLink(c), checkTelegramJoin: c => T.checkTelegramJoin(c)
 };
 
+// A provider's postback is a POST whose fields are in the BODY (form-urlencoded, JSON or multipart). Vercel only decodes the first two.
+function parseMultipart(raw, contentType) {
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType || ''), boundary = m ? (m[1] || m[2]) : null, out = {};
+  if (!boundary) return out;
+  raw.split('--' + boundary).forEach(part => {
+    const nm = /name="([^"]+)"/.exec(part), at = part.indexOf('\r\n\r\n');
+    if (!nm || at === -1) return;
+    out[nm[1]] = part.substring(at + 4).replace(/\r\n--$/, '').replace(/\r\n$/, '');
+  });
+  return out;
+}
+function parsePostbackBody(req) {
+  let b = req.body; const ct = String(req.headers['content-type'] || '');
+  if (b && typeof b === 'object' && !Buffer.isBuffer(b)) return b;
+  if (Buffer.isBuffer(b)) b = b.toString('utf8');
+  if (typeof b !== 'string' || !b.trim()) return {};
+  if (/multipart\/form-data/i.test(ct)) return parseMultipart(b, ct);
+  const t = b.trim();
+  if (t[0] === '{' || t[0] === '[') { try { return JSON.parse(t); } catch (e) { /* not JSON */ } }
+  try { return Object.fromEntries(new URLSearchParams(t)); } catch (e) { return {}; }
+}
 function parseBody(req) {
   let b = req.body;
   if (Buffer.isBuffer(b)) b = b.toString('utf8');
@@ -56,7 +77,7 @@ export default async function handler(req, res) {
     await loadModules();
     await B.initDb();
     let body = {};
-    if (req.method === 'POST') { body = parseBody(req); if (body === null) { if (q.action === 'offerwallPostback') body = {}; else return json({ success: false, error: 'Bad request.' }); } }
+    if (req.method === 'POST') { if (q.action === 'offerwallPostback') body = parsePostbackBody(req); else { body = parseBody(req); if (body === null) return json({ success: false, error: 'Bad request.' }); } }
     else if (req.method !== 'GET') return json({ success: false, error: 'Method not allowed.' }, 405);
     const action = String(q.action || body.action || '');
     const ip = (String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || String(req.headers['x-real-ip'] || '') || String(body.ip || 'unknown')).slice(0, 45);
@@ -65,7 +86,7 @@ export default async function handler(req, res) {
     const send = r => { if (r && r.raw) { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.status(r.status || 200).send(r.text); } return json(r); };
 
     // ---- no login needed ----
-    if (action === 'offerwallPostback') return send(await O.offerwallPostback(req.method === 'POST' ? { ...body, ...q } : q));
+    if (action === 'offerwallPostback') return send(await O.offerwallPostback(req.method === 'POST' ? { ...q, ...body } : q));      // the provider's own fields win over anything typed in the link
     if (action === 'bitcotaskPostback') return send(await O.offerwallPostback({ ...q, wall_id: q.wall_id || 'BCT1' }));
     const cacheFor = sec => res.setHeader('Cache-Control', 'public, s-maxage=' + sec + ', stale-while-revalidate=' + sec * 5);   // same answer for everybody: served from Vercel's cache
     if (action === 'getOfferwalls') { cacheFor(60); return json(await O.getActiveOfferwalls()); }
