@@ -17,7 +17,7 @@ const CONFIG = {
   HCAPTCHA_SITE_KEY: "49de5aea-4cc0-4d06-93e4-aef6ab0c9a7e",
   SITE_NAME: "Vexora International",
   TELEGRAM_GROUP_URL: "https://t.me/+hEK82WTteH9lYTZk",   // <- put your Telegram group link here, e.g. "https://t.me/yourgroup" (empty = link hidden)
-  TELEGRAM_GROUP_URL_PK: "",   // <- the Telegram group shown to users in PAKISTAN (empty = they see the main group above)
+  TELEGRAM_GROUP_URL_PK: "https://t.me/+wrV-LempJ39lY2Fk",   // <- the Telegram group shown to users in PAKISTAN (empty = they see the main group above)
   TELEGRAM_BOT_USERNAME: "Vexora2026bot",   // <- your bot username WITHOUT the @ sign, e.g. "VexoraBot" (needed for the Telegram login button)
   CURRENCY_SYMBOL: "",
   CURRENCY_NAME: "Token",
