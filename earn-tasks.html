@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tasks — Vexora International</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .task-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; }
+  .task-stats div, .task { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); }
+  .task-stats div { padding:14px; text-align:center; }
+  .task-stats b { display:block; font-size:1.25rem; color:var(--gold-bright); }
+  .task-stats small, .task-title small { color:var(--text-dim); font-size:0.72rem; display:block; }
+  .task { margin-bottom:10px; box-shadow:var(--shadow-sm); overflow:hidden; }
+  .task[open] { border-color:var(--gold-dim); }
+  .task summary { display:flex; align-items:center; gap:12px; padding:14px; cursor:pointer; list-style:none; }
+  .task summary::-webkit-details-marker { display:none; }
+  .task-ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(255,255,255,0.07); flex:0 0 auto; }
+  .task-title { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .task-pay { color:var(--gold-bright); border:1px solid var(--gold-dim); border-radius:999px; padding:4px 10px; font-weight:700; font-size:0.78rem; white-space:nowrap; }
+  .task-body { padding:0 14px 14px; border-top:1px solid var(--border); overflow-wrap:anywhere; }
+  .task-body p { white-space:pre-line; color:var(--text-dim); font-size:0.88rem; margin:8px 0; }
+  .task-body h4 { margin-top:12px; font-size:0.75rem; color:var(--teal); text-transform:uppercase; letter-spacing:1px; }
+  .task-body input { width:100%; box-sizing:border-box; margin:8px 0; padding:12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--bg); color:var(--text); }
+  .task-msg { font-size:0.8rem; color:var(--text-dim); margin-top:6px; }
+  .sub-row { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.85rem; }
+  .pill { text-transform:capitalize; color:var(--gold-bright); } .pill.approved { color:var(--success); } .pill.rejected { color:var(--danger); }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <div class="top-nav">
+    <button class="hamburger-btn" onclick="toggleMenu()">☰</button>
+    <div class="balance-pill">
+      <span class="balance-icon">💰</span>
+      <div>
+        <div class="label">Balance</div>
+        <div class="amount" id="balance-amount">0 Token</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-overlay" id="menu-overlay" onclick="toggleMenu()"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-close" onclick="toggleMenu()">✕</div>
+    <div class="drawer-user">
+      <img id="user-pic" src="https://api.dicebear.com/7.x/initials/svg?seed=U" alt="">
+      <div>
+        <div class="drawer-user-name" id="user-name">User</div>
+        <div class="drawer-user-email" id="user-email">—</div>
+      </div>
+    </div>
+
+    <div class="logo">Vexora <span>Intl.</span></div>
+    <div class="tagline">Earning Platform</div>
+
+
+    <a class="nav-item" href="dashboard.html"><span class="icon">🏠</span><span class="label">Home</span></a>
+    <a class="nav-item active" href="earn-hub.html"><span class="icon">💎</span><span class="label">Earn Money</span></a>
+    <a class="nav-item" href="withdraw.html"><span class="icon">💳</span><span class="label">Withdrawal System</span></a>
+    <a class="nav-item" href="advertising.html"><span class="icon">📢</span><span class="label">Advertising Board</span></a>
+    <a class="nav-item" href="referrals.html"><span class="icon">🤝</span><span class="label">Referral Program</span></a>
+    <a class="nav-item" href="prize-pool.html"><span class="icon">🏆</span><span class="label">Weekly Prize Pool</span></a>
+
+    <div class="drawer-footer">
+      <a class="nav-item" href="#" onclick="clearSession(); window.location.href='index.html';">
+        <span class="icon">🚪</span><span class="label">Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="page-head">
+      <a href="earn-hub.html" style="color:var(--text-dim); font-size:0.85rem;">← Back to Earn Money</a>
+      <h2 style="margin-top:8px;">📋 Tasks</h2>
+    </div>
+    <p style="color:var(--text-dim); font-size:0.9rem;">Open a task, follow the steps and submit your proof. Tokens are added after approval.</p>
+    <div class="task-stats">
+      <div><b id="task-count">–</b><small>Available tasks</small></div>
+      <div><b id="task-total">–</b><small>Total reward</small></div>
+    </div>
+    <div id="task-list"><div class="card">Loading tasks…</div></div>
+    <div class="card" id="sub-card" style="display:none;"><b>My submissions</b><div id="task-status"></div></div>
+  </div>
+
+</div>
+
+<script src="config.js"></script>
+<script>
+  const user = requireLogin();
+  function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+</script>
+<script src="tasks.js"></script>
+
+</body>
+</html>
